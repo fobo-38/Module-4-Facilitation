@@ -1,4 +1,5 @@
 import pygame
+import os
 
 # ------------------------- Settings
 WIDTH, HEIGHT = 1280, 720
@@ -10,10 +11,19 @@ BUTTON_HOVER = (88, 102, 148)
 BUTTON_PAD = 14
 MARGIN = 40
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))   
+
 
 # ------------------------------------ Story
 # A node with no choice is an ending
 STORY = {
+    "intro": {
+        "text": "You are a tour guide, facilitating your way through the forest on a hike. "
+                "Your job is to help the tourists find their own way back to base camp after getting lost.",
+        "next": "start",
+    },
+     
+    # ------------------------------------
     # Opens with campers waking up after spending their first night in their tents, destroyed after a storm came through in the middle of the night.
     "start": {
         "text": "Good morning, everyone. I hope you all had a good night’s rest. "
@@ -29,6 +39,7 @@ STORY = {
         "text": "I knew I wasn’t cut out for this job! I’m too clumsy. "
                 "I’m a lousy hiker but can concoct a makeshift tent like a wizard! "
                 "If only someone had asked me what I’m good at.",
+        "image": "ant_meme.jpg",
         "try_again": "start",
     },
     # Campers identify what needs to be done and delegate some of the tasks amongst one another, as you offer support for those that need a hand.
@@ -118,7 +129,7 @@ STORY = {
         "choices": [], 
     },
 }
-START_NODE = "start"
+START_NODE = "intro"
 
 
 # ------------------------------------ Helpers
@@ -135,6 +146,23 @@ def wrap_text(text, font, max_width):
     if current:
         lines.append(current)
     return lines
+
+
+# Load an image once, scaled to fit inside max_w x max_h (keeps proportions)
+_image_cache = {}
+
+def get_image(name, max_w, max_h):
+    key = (name, max_w, max_h)
+    if key not in _image_cache:
+        try:
+            img = pygame.image.load(os.path.join(BASE_DIR, "images", name)).convert_alpha()
+            scale = min(max_w / img.get_width(), max_h / img.get_height(), 1)
+            size = (max(1, int(img.get_width() * scale)), max(1, int(img.get_height() * scale)))
+            _image_cache[key] = pygame.transform.smoothscale(img, size)
+        except (pygame.error, FileNotFoundError):
+            print(f"Could not load image: {name}")
+            _image_cache[key] = None
+    return _image_cache[key]
 
 # Button functionality
 class Button:
@@ -212,11 +240,22 @@ def main():
                         break
 
         screen.fill(BG_COLOR)
+
         y = MARGIN
         for line in wrap_text(STORY[current]["text"], story_font, WIDTH - 2 * MARGIN):
             surf = story_font.render(line, True, TEXT_COLOR)
             screen.blit(surf, (MARGIN, y))
             y += surf.get_height() + 8
+
+        image_name = STORY[current].get("image")
+        if image_name and buttons:
+            top = y + 20
+            area = pygame.Rect(MARGIN, top, WIDTH - 2 * MARGIN, buttons[0].rect.top - 20 - top)
+            if area.height > 50:
+                img = get_image(image_name, area.width, area.height)
+                if img:
+                    screen.blit(img, img.get_rect(center=area.center))
+
         for button in buttons:
             button.draw(screen, button_front, mouse_pos)
 
