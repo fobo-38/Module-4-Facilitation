@@ -1,17 +1,18 @@
+import asyncio
 import pygame
 import os
 
 # ------------------------- Settings
 WIDTH, HEIGHT = 1280, 720
 FPS = 60
-BG_COLOR = (24, 26, 33)
-TEXT_COLOR = (235, 235, 240)
-BUTTON_COLOR = (58, 66, 92)
-BUTTON_HOVER = (88, 102, 148)
+BG_COLOR = (18, 59, 54)
+TEXT_COLOR = (228, 238, 234)
+BUTTON_COLOR = (62, 142, 126)
+BUTTON_HOVER = (169, 205, 184)
 BUTTON_PAD = 14
 MARGIN = 40
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))   
+BASE_DIR = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else ""
 
 
 # ------------------------------------ Story
@@ -135,16 +136,17 @@ START_NODE = "intro"
 # ------------------------------------ Helpers
 # Slits text into lines that fit within max_width pixels
 def wrap_text(text, font, max_width):
-    lines, current = [], ""
-    for word in text.split():
-        trial = f"{current} {word}".strip()
-        if font.size(trial)[0] <= max_width:
-            current = trial
-        else:
-            lines.append(current)
-            current = word
-    if current:
-        lines.append(current)
+    lines = []
+    for paragraph in text.split("\n"):
+        current = ""
+        for word in paragraph.split():
+            trial = f"{current} {word}".strip()
+            if font.size(trial)[0] <= max_width:
+                current = trial
+            else:
+                lines.append(current)
+                current = word
+        lines.append(current)  # an empty paragraph becomes a blank line
     return lines
 
 
@@ -214,13 +216,13 @@ def build_buttons(node_id, font):
 
 
 # ------------------------------------ Main
-def main():
+async def main():
     pygame.init()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
     pygame.display.set_caption("Module 4 Facilitation")
     clock = pygame.time.Clock()
-    story_font = pygame.font.SysFont(None, 34)
-    button_front = pygame.font.SysFont(None, 30)
+    story_font = pygame.font.Font(None, 34)
+    button_front = pygame.font.Font(None, 30)
 
     current = START_NODE
     buttons = build_buttons(current, button_front)
@@ -261,8 +263,9 @@ def main():
 
         pygame.display.flip()
         clock.tick(FPS)
+        await asyncio.sleep(0)
 
     pygame.quit()
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
