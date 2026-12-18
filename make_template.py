@@ -10,19 +10,13 @@ OUT = ROOT / "web_template.tmpl"
 PAGE_BG = "#0c1c1e"          # color of the bars around the game
 TITLE = "TRAIL GUIDE"
 SUBTITLE = "A Facilitation Adventure"
-LOADING_TEXT = "Packing the backpacks..."
 # ---------------------------------------------------------------------------
  
 CSS = """
     /* ===== Trail Guide theme (added by make_template.py) ===== */
+    /* only the color: no sizing or overflow rules, so pygbag lays the game out exactly as it does by default */
     html, body {
-        margin: 0 !important;
-        padding: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
-        overflow: hidden !important;          /* no scrollbars, no page scrolling */
-        background: __PAGE_BG__ !important;   /* seamless bars around the game */
-        font-family: Arial, Helvetica, sans-serif;
+        background: __PAGE_BG__ !important;   /* bars around the game match the game */
     }
     #transfer { display: none !important; }   /* old grey progress bar, replaced below */
  
@@ -114,16 +108,9 @@ CSS = """
     }
     @keyframes ls-slide { 0% { left: -40%; } 100% { left: 102%; } }
  
-    /* the status message pygbag updates ("Loading...", "installing ...") */
-    #infobox {
-        position: fixed !important; left: 50% !important; top: auto !important;
-        bottom: 12% !important; transform: translateX(-50%);
-        background: rgba(12,28,30,.88) !important; color: #f0f6f2 !important;
-        border: 2px solid #ffe296; border-radius: 999px;
-        padding: 10px 28px !important; white-space: nowrap;
-        font: 700 clamp(14px, 2vw, 19px) Arial, Helvetica, sans-serif !important;
-        letter-spacing: .03em;
-    }
+    /* pygbag's status message box ("Loading, please wait ...") is hidden.
+       pygbag still toggles it internally, which is how the loading screen knows when to fade out. */
+    #infobox { display: none !important; }
 """
  
 HTML = """<div id="loadscreen">
@@ -195,10 +182,6 @@ def main():
     # 4. loading screen markup, right after <body>
     html = HTML.replace("__TITLE__", TITLE).replace("__SUBTITLE__", SUBTITLE)
     src = replace_once(src, "<body>", "<body>\n\n    " + html, "<body> tag")
- 
-    # 5. friendlier loading message
-    src = replace_once(src, '<div id="infobox">Loading, please wait ...</div>',
-                       f'<div id="infobox">{LOADING_TEXT}</div>', "loading message")
  
     OUT.write_text(src, encoding="utf-8")
     print(f"Wrote {OUT.name} (from {cached[0].name})")
