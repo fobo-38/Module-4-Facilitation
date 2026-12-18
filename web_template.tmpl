@@ -1,0 +1,571 @@
+<html lang="en-us"><script src="{{cookiecutter.cdn}}pythons.js" type=module id="site" data-python="python{{cookiecutter.PYBUILD}}" data-LINES=42 data-COLUMNS=132 data-os="vtx,snd,gui" async defer>#<!--
+
+print("""
+Loading {{cookiecutter.title}} from {{cookiecutter.archive}}.apk
+    Pygbag Version : {{cookiecutter.version}}
+    Template Version : 0.9.3
+    Python  : {{cookiecutter.PYBUILD}}
+    CDN URL : {{cookiecutter.cdn}}
+    Screen  : {{cookiecutter.width}}x{{cookiecutter.height}}
+    Title   : {{cookiecutter.title}}
+    Folder  : {{cookiecutter.directory}}
+    Authors : {{cookiecutter.authors}}
+    SPDX-License-Identifier: {{cookiecutter.spdx}}
+
+""")
+
+import sys
+import asyncio
+import platform
+import json
+from pathlib import Path
+
+# do not rename
+async def custom_site():
+    import embed
+    platform.document.body.style.background = "#0c1c1e"
+
+    platform.window.transfer.hidden = true
+    platform.window.canvas.style.visibility = "visible"
+
+
+    bundle = "{{cookiecutter.archive}}"
+
+    # the C or js loader could do that but be explicit.
+    appdir = Path(f"/data/data/{bundle}") # /data/data/{{cookiecutter.archive}}
+    appdir.mkdir()
+
+
+    # unpack filesystem from compressed archive into work dir
+    if platform.window.location.host.find('.itch.zone')>0:
+        import zipfile
+        async with platform.fopen("{{cookiecutter.archive}}.apk", "rb") as archive:
+            with zipfile.ZipFile(archive) as zip_ref:
+                zip_ref.extractall(appdir.as_posix())
+    else:
+        import tarfile
+        async with platform.fopen("{{cookiecutter.archive}}.tar.gz", "rb") as archive:
+            tar = tarfile.open(fileobj=archive, mode="r:gz")
+            tar.extractall(path=appdir.as_posix(), filter='tar')
+            tar.close()
+
+    # preloader will change to work dir and prepend it to sys.path
+    platform.run_main(PyConfig, loaderhome= appdir / "assets", loadermain=None)
+
+
+    # wait preloading complete : that includes images and wasm compilation of bundled modules
+    while embed.counter()<0:
+        await asyncio.sleep(.1)
+
+    main = appdir / "assets" / "main.py"
+
+    # TODO: test for window.webkitAudioContext and block aio loop until gesture if accessing media manager play
+    # before a gesture is recorded ( touch or click )
+
+    # test/wait user media interaction
+    __import__(__name__).__file__ = main  # no click-to-start wait
+
+    # start async top level machinery if not started and add a console in any case if requested.
+    await TopLevel_async_handler.start_toplevel(platform.shell, console=window.python.config.debug)
+
+    # now that apk is mounted we have access to font cache
+    # but we need to fill __file__/__name__ that are not yet set
+    __import__(__name__).__file__ = main
+
+
+    def ui_callback(pkg):
+        platform.window.infobox.innerText = f"installing {pkg}"
+
+    await shell.source(main, callback=ui_callback)
+
+    # if you don't reach that step
+    # your main.py has an infinite sync loop somewhere !
+
+    platform.window.infobox.style.display = "none"
+    platform.window.config.gui_divider = 1
+    platform.window.window_resize()
+    print("default.tmpl: done")
+
+    shell.interactive()
+
+asyncio.run( custom_site() )
+
+
+
+
+
+
+
+
+
+
+
+
+# BEGIN BLOCK
+#
+# now this is the html part you can (and should) customize
+# It is not mandatory : pygame-script when it reads the first line (also called
+# shebang ) of above code create absolute minimal widget set
+# required for running with default rules
+#
+# do not alter that comment block it is separating python code from html code
+# =============================================================================
+# --></script><head><!--
+//=============================================================================
+//
+//
+//
+//
+//
+//
+//
+
+    {%- if cookiecutter.comment != "" -%}
+{{cookiecutter.comment}}
+    {% endif %}
+
+--><script type="application/javascript">
+// END BLOCK
+
+
+
+// this dict is available under PyConfig.config from __main__
+
+config = {
+    xtermjs : "{{cookiecutter.xtermjs}}" ,
+    _sdl2 : "canvas",
+    user_canvas : 0,
+    user_canvas_managed : 0,
+    gui_divider : 2,
+    ume_block : {{cookiecutter.ume_block}},
+    can_close : {{cookiecutter.can_close}},
+    archive : "{{cookiecutter.archive}}",
+    gui_debug : 2,
+    cdn : "{{cookiecutter.cdn}}",
+    autorun : {{cookiecutter.autorun}},
+    PYBUILD : "{{cookiecutter.PYBUILD}}",
+    fb_ar   :  1.77,
+    fb_width : "{{cookiecutter.width}}",
+    fb_height : "{{cookiecutter.height}}"
+}
+
+function show_infobox() {
+    infobox.style.display = "block";
+
+    // Measure box
+    const w = infobox.offsetWidth;
+    const h = infobox.offsetHeight;
+
+    // Center in viewport
+    const left = (window.innerWidth - w) / 2;
+    const top = (window.innerHeight - h) / 2;
+
+    infobox.style.left = left + "px";
+    infobox.style.top = top + "px";
+}
+
+</script>
+
+    <title>{{cookiecutter.title}}</title>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="height=device-height, initial-scale=1.0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+
+
+    <link rel="icon" type="image/png" href="favicon.png" sizes="16x16">
+
+    <style>
+        #status {
+            display: inline-block;
+            vertical-align: top;
+            margin-top: 20px;
+            margin-left: 30px;
+            font-weight: bold;
+            color: rgb(120, 120, 120);
+        }
+
+        #progress {
+            height: 20px;
+            width: 300px;
+        }
+
+        #infobox {
+            position: fixed; /* center relative to viewport */
+            background: green;
+            color: blue;
+            font-weight: bold;
+            padding: 12px 24px;
+ /*           display: none; */
+            z-index: 999999;
+        }
+        div.emscripten { text-align: center; }
+        div.emscripten_border { border: 1px solid black; }
+        div.thick_border { border: 4px solid black; }
+
+        /* the canvas *must not* have any border or padding, or mouse coords will be wrong */
+        /* average size of droid screen 470dp x 320dp  */
+        canvas.emscripten {
+            border: 0px none;
+            background-color: transparent;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+
+            padding: 0;
+            margin: 0 auto;
+
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+        }
+
+        body {
+            font-family: arial;
+            margin: 0;
+            padding: none;
+            background-color:powderblue;
+        }
+
+        .topright{
+           position:absolute;
+           top:0px;
+           right:0px;
+        }
+
+        .bottomright {
+            position:absolute;
+            top: 40%;
+            right: 0px;
+        }
+
+        .center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .trinfo{
+           position: relative;
+           right: 0px;
+           border: 1px solid black;
+        }
+
+        .framed{
+           position: relative;
+           top: 150px;
+           right: 10px;
+           border: 1px solid black;
+        }
+
+    /* ===== Trail Guide theme (added by make_template.py) ===== */
+    html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        overflow: hidden !important;          /* no scrollbars, no page scrolling */
+        background: #0c1c1e !important;   /* seamless bars around the game */
+        font-family: Arial, Helvetica, sans-serif;
+    }
+    #transfer { display: none !important; }   /* old grey progress bar, replaced below */
+ 
+    #loadscreen {
+        position: fixed; inset: 0; z-index: 20;
+        overflow: hidden; pointer-events: none;
+        background:
+            radial-gradient(1.5px 1.5px at 8% 6%, #fff 60%, transparent 61%),
+            radial-gradient(1px 1px at 17% 14%, #fff 60%, transparent 61%),
+            radial-gradient(2px 2px at 26% 5%, #fff 60%, transparent 61%),
+            radial-gradient(1px 1px at 34% 18%, #fff 60%, transparent 61%),
+            radial-gradient(1.5px 1.5px at 45% 8%, #fff 60%, transparent 61%),
+            radial-gradient(1px 1px at 53% 15%, #fff 60%, transparent 61%),
+            radial-gradient(2px 2px at 61% 4%, #fff 60%, transparent 61%),
+            radial-gradient(1px 1px at 70% 12%, #fff 60%, transparent 61%),
+            radial-gradient(1.5px 1.5px at 88% 7%, #fff 60%, transparent 61%),
+            radial-gradient(1px 1px at 94% 17%, #fff 60%, transparent 61%),
+            radial-gradient(1px 1px at 4% 20%, #fff 60%, transparent 61%),
+            linear-gradient(180deg, #1c1846 0%, #6a3a6e 16%, #e26464 28%,
+                            #1e4040 28.2%, #12303a 60%, #0c2026 100%);
+        transition: opacity .6s ease;
+    }
+    #loadscreen.done { opacity: 0; }
+ 
+    .ls-moon {
+        position: absolute; right: 18%; top: 7%;
+        width: clamp(40px, 6vw, 76px); aspect-ratio: 1; border-radius: 50%;
+        background: #f0f0e1;
+        box-shadow: 0 0 0 10px rgba(240,240,225,.10), 0 0 0 26px rgba(240,240,225,.07),
+                    0 0 80px 30px rgba(240,240,225,.18);
+    }
+    .ls-trees-far, .ls-trees-near {
+        position: absolute; left: 0; right: 0; background-repeat: repeat-x;
+    }
+    .ls-trees-far {
+        bottom: 56%; height: 14vh; opacity: .8;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='46' height='100' viewBox='0 0 46 100' preserveAspectRatio='none'><polygon points='23,0 46,100 0,100' fill='%232c4258'/></svg>");
+        background-size: 46px 100%;
+    }
+    .ls-trees-near {
+        bottom: 0; height: 36vh;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='100' viewBox='0 0 120 100' preserveAspectRatio='none'><polygon points='30,0 60,100 0,100' fill='%230e1c2c'/><polygon points='90,18 120,100 60,100' fill='%23101f30'/></svg>");
+        background-size: 120px 100%;
+        -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
+                mask-image: linear-gradient(180deg, #000 55%, transparent);
+        opacity: .9;
+    }
+    .ls-glow {
+        position: absolute; left: 50%; bottom: -14vh; width: 70vmin; aspect-ratio: 1;
+        transform: translateX(-50%); border-radius: 50%;
+        background: radial-gradient(circle, rgba(255,150,60,.28), transparent 65%);
+    }
+    .ff {
+        position: absolute; width: 5px; height: 5px; border-radius: 50%;
+        background: #fff6b0; box-shadow: 0 0 10px 4px rgba(255,240,130,.55);
+        animation: ff-float 7s ease-in-out infinite, ff-blink 2.4s ease-in-out infinite;
+    }
+    @keyframes ff-float {
+        0%, 100% { transform: translate(0, 0); }
+        50%      { transform: translate(26px, -22px); }
+    }
+    @keyframes ff-blink { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+ 
+    .ls-center {
+        position: absolute; left: 0; right: 0; top: 24%;
+        display: flex; flex-direction: column; align-items: center; text-align: center;
+        padding: 0 16px;
+    }
+    .ls-title {
+        font-weight: 900; letter-spacing: .02em; line-height: 1;
+        font-size: clamp(44px, 10vw, 128px); color: #ffe296;
+        text-shadow: 0.04em 0.04em 0 #28140a;
+        animation: ls-bob 3.4s ease-in-out infinite;
+    }
+    @keyframes ls-bob { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(5px); } }
+    .ls-sub {
+        margin-top: .5em; font-weight: 700; color: #f0f6f2;
+        font-size: clamp(16px, 3.2vw, 40px); text-shadow: 2px 2px 0 rgba(0,0,0,.8);
+    }
+    .ls-bar {
+        position: relative; margin-top: clamp(28px, 6vh, 64px);
+        width: min(420px, 70vw); height: 18px; border-radius: 9px; overflow: hidden;
+        background: #1e2c2e; border: 2px solid #e6f0eb; box-sizing: border-box;
+    }
+    .ls-bar i {
+        position: absolute; top: 0; bottom: 0; width: 38%; border-radius: 9px;
+        background: linear-gradient(90deg, #c89228, #ffe296);
+        animation: ls-slide 1.5s ease-in-out infinite;
+    }
+    @keyframes ls-slide { 0% { left: -40%; } 100% { left: 102%; } }
+ 
+    /* the status message pygbag updates ("Loading...", "installing ...") */
+    #infobox {
+        position: fixed !important; left: 50% !important; top: auto !important;
+        bottom: 12% !important; transform: translateX(-50%);
+        background: rgba(12,28,30,.88) !important; color: #f0f6f2 !important;
+        border: 2px solid #ffe296; border-radius: 999px;
+        padding: 10px 28px !important; white-space: nowrap;
+        font: 700 clamp(14px, 2vw, 19px) Arial, Helvetica, sans-serif !important;
+        letter-spacing: .03em;
+    }
+    </style>
+
+    <script>
+/*
+        if (navigator.serviceWorker)
+            navigator.serviceWorker.register("{{cookiecutter.cdn}}pygbag{{cookiecutter.version}}.js")
+        else
+            console.warn("Service workers not supported")
+*/
+    </script>
+
+    <script src="{{cookiecutter.cdn}}/browserfs.min.js"></script>
+
+</head>
+
+<body>
+
+    <div id="loadscreen">
+        <div class="ls-moon"></div>
+        <div class="ls-trees-far"></div>
+        <div class="ls-trees-near"></div>
+        <div class="ls-glow"></div>
+        <span class="ff" style="left:12%;top:58%"></span>
+        <span class="ff" style="left:24%;top:72%;animation-delay:-2s"></span>
+        <span class="ff" style="left:38%;top:64%;animation-delay:-4s"></span>
+        <span class="ff" style="left:63%;top:68%;animation-delay:-1s"></span>
+        <span class="ff" style="left:77%;top:60%;animation-delay:-3s"></span>
+        <span class="ff" style="left:88%;top:74%;animation-delay:-5s"></span>
+        <div class="ls-center">
+            <div class="ls-title">TRAIL GUIDE</div>
+            <div class="ls-sub">A Facilitation Adventure</div>
+            <div class="ls-bar"><i></i></div>
+        </div>
+    </div>
+    <script>
+        // fade the loading screen out as soon as pygbag hides its message box (= game started)
+        (function () {
+            var timer = setInterval(function () {
+                // looked up on every tick: this script runs before #infobox exists
+                var screen = document.getElementById("loadscreen");
+                var box = document.getElementById("infobox");
+                if (screen && box && box.style.display === "none") {
+                    clearInterval(timer);
+                    screen.classList.add("done");
+                    setTimeout(function () { screen.style.display = "none"; }, 700);
+                }
+            }, 150);
+        })();
+    </script>
+
+
+    <div id="transfer" align=center>
+<!--        <div class="spinner" id='spinner'></div> -->
+        <div class="emscripten" id="status">Downloading...</div>
+        <div class="emscripten">
+            <progress value="0" max="100" id="progress"></progress>
+        </div>
+    </div>
+
+
+
+    <canvas class="emscripten" id="canvas"
+width="1px"
+height="1px"
+    oncontextmenu="event.preventDefault()" tabindex=1>
+    </canvas>
+
+    <canvas class="emscripten" id="canvas3d"
+width="{{cookiecutter.width}}px"
+height="{{cookiecutter.height}}px"
+    oncontextmenu="event.preventDefault()" tabindex=1 hidden>
+    </canvas>
+
+    <div id="infobox">Packing the backpacks...</div>
+
+    <div id=html></div>
+
+    <div id=crt  class=bottomright >
+
+        <div id="system" hidden>
+            <div class="button-container">
+                <button id="aiostop" disabled>AIO ⏏︎</button>
+                <button id="aiopaused_true" disabled>AIO ■</button>
+                <button id="aiopaused_false" disabled>AIO ▶</button>
+                <button id="pygame_mixer_music_pause" disabled>Music ■</button>
+            </div>
+
+            <div class="button-container">
+                <div id=load_min>min</div>
+                <div id=load_avg>avg</div>
+                <div id=load_max>max</div>
+              <button id="load_rst" disabled>RESET</button>
+            </div>
+
+            <div id="level">(battery level unknown)</div>
+            <div id="stateBattery">(charging state unknown)</div>
+
+        </div>
+
+        <div id=box class="emscripten_border" hidden=true>
+
+            <div id="info" class="trinfo"></div>
+
+            <iframe id="iframe" class="framed" name="iframe"
+width="470px" height="90%"
+allowtransparency="true"
+style="z-index: 10;"
+style="background: #FFFFFF;"
+frameborder="1"
+                allowfullscreen="true"
+                webkitallowfullscreen="true"
+                msallowfullscreen="true"
+                mozallowfullscreen="true"
+                sandbox="allow-same-origin allow-top-navigation allow-scripts allow-pointer-lock"
+                allow="autoplay; fullscreen *; geolocation; microphone; camera; midi; monetization; xr-spatial-tracking; gamepad; gyroscope; accelerometer; xr; cross-origin-isolated"
+                src="{{cookiecutter.cdn}}empty.html"
+                scrolling="yes">
+            </iframe>
+        </div>
+
+    </div>
+
+
+    <div id="dlg" hidden>
+        <input type="file" id="dlg_multifile" multiple accept="image/*">
+        <label for="dlg_multifile">Select files</label>
+    </div>
+
+    <div id="pyconsole">
+        <div id="terminal" tabIndex=1 align="left"></div>
+    </div>
+
+    <script type="application/javascript">
+
+    globalThis.__canvas_resized = (self, ecw, ech) => {
+        console.warn("TODO: panda3d canvas monitor", self, ecw, ech)
+    }
+
+    async function custom_onload(debug_hidden) {
+        // this is called before anything python is loaded
+        // make your js customization here
+        console.log(__FILE__, "custom_onload")
+
+        pyconsole.hidden = debug_hidden
+        system.hidden = debug_hidden
+        transfer.hidden = debug_hidden
+        info.hidden = debug_hidden
+        box.hidden =  debug_hidden
+
+        show_infobox()
+    }
+
+    function custom_prerun(){
+        // no python main and no (MEMFS + VFS) yet.
+        console.log(__FILE__, "custom_prerun")
+
+    }
+
+    function custom_postrun(){
+        // python main and no VFS filesystem yet.
+        console.log(__FILE__, "custom_postrun")
+
+    }
+
+    function debug() {
+        // allow to gain access to dev tools from js console
+        // but only on desktop. difficult to reach when in iframe
+        python.config.debug = true
+        custom_onload(false)
+        Module.PyRun_SimpleString("shell.uptime()")
+        window_resize()
+    }
+
+    function info_inline(data){
+        document.getElementById("info").innerHTML = data
+    }
+
+    function info_online(url) {
+        // display info about current APK
+        fetch( url /*, options */)
+            .then((response) => response.text())
+            .then((html) => {
+                info_inline(html);
+        })
+        .catch((error) => {
+            console.warn(error);
+        });
+    }
+
+    function frame_online(url) {
+        window.frames["iframe"].location = url;
+    }
+
+    </script>
+
+</body>
+</html>

@@ -1,6 +1,5 @@
 import asyncio
 import math
-import os
 import random
 import pygame
 
@@ -16,8 +15,6 @@ PANEL_COLOR = (12, 28, 30, 225)
 TYPE_SPEED = 90          # typewriter speed, characters per second
 HORIZON = 200
 TITLE = "__title__"      # special screen shown before the story starts
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else ""
 
 
 # ------------------------------------ Story
@@ -45,7 +42,6 @@ STORY = {
         "text": "I knew I wasn’t cut out for this job! I’m too clumsy. "
                 "I’m a lousy hiker but can concoct a makeshift tent like a wizard! "
                 "If only someone had asked me what I’m good at.",
-        "image": "ant_meme.jpg",
         "try_again": "start",
     },
     # Campers identify what needs to be done and delegate some of the tasks amongst one another, as you offer support for those that need a hand.
@@ -205,23 +201,6 @@ def wrap_text(text, font, max_width):
                 current = word
         lines.append(current)  # an empty paragraph becomes a blank line
     return lines
-
-
-# Load an image once, scaled to fit inside max_w x max_h (keeps proportions)
-_image_cache = {}
-
-def get_image(name, max_w, max_h):
-    key = (name, max_w, max_h)
-    if key not in _image_cache:
-        try:
-            img = pygame.image.load(os.path.join(BASE_DIR, "images", name)).convert_alpha()
-            scale = min(max_w / img.get_width(), max_h / img.get_height(), 1)
-            size = (max(1, int(img.get_width() * scale)), max(1, int(img.get_height() * scale)))
-            _image_cache[key] = pygame.transform.smoothscale(img, size)
-        except (pygame.error, FileNotFoundError):
-            print(f"Could not load image: {name}")
-            _image_cache[key] = None
-    return _image_cache[key]
 
 
 # Translucent rounded panel (cached so we don't rebuild it every frame)
@@ -463,7 +442,6 @@ class Game:
         self.reveal = 0.0
         self.btn_anim = 0.0
         self.buttons = build_buttons(node_id, self.fonts["button"])
-        self.image_surf = None
         self.confetti = []
         self.is_end = False
 
@@ -497,18 +475,6 @@ class Game:
         box_h = len(self.lines) * self.lh + 34 + 24
         bottom = self.buttons[0].rect.top - 18
         self.box = pygame.Rect(MARGIN, bottom - box_h, WIDTH - 2 * MARGIN, box_h)
-
-        if node.get("image"):
-            area_top = 70
-            area_h = self.box.top - 30 - area_top
-            if area_h > 120:
-                img = get_image(node["image"], WIDTH - 2 * MARGIN - 40, area_h - 50)
-                if img:
-                    frame = pygame.Surface((img.get_width() + 28, img.get_height() + 58), pygame.SRCALPHA)
-                    frame.fill((250, 248, 240))
-                    frame.blit(img, (14, 14))
-                    self.image_surf = pygame.transform.rotate(frame, -3)
-                    self.image_pos = self.image_surf.get_rect(center=(WIDTH // 2, area_top + area_h // 2))
 
         if self.is_end:
             rng = random.Random(9)
@@ -597,10 +563,6 @@ class Game:
         feet_y = 470 if title else max(205, min(self.box.top - 12, 390))
         self.draw_props(ch, feet_y)
         self.draw_group(feet_y)
-
-        if self.image_surf:
-            draw_panel(s, self.image_pos.move(8, 10), (0, 0, 0, 80), radius=10)
-            s.blit(self.image_surf, self.image_pos)
 
         if title:
             self.draw_title()

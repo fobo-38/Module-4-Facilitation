@@ -1,13 +1,13 @@
 <html lang="en-us"><script src="https://pygame-web.github.io/cdn/0.9.3/pythons.js" type=module id="site" data-python="python3.12" data-LINES=42 data-COLUMNS=132 data-os="vtx,snd,gui" async defer>#<!--
 
 print("""
-Loading game from game.apk
+Loading Trail Guide from game.apk
     Pygbag Version : 0.9.3
     Template Version : 0.9.3
     Python  : 3.12
     CDN URL : https://pygame-web.github.io/cdn/0.9.3/
     Screen  : 1280x720
-    Title   : game
+    Title   : Trail Guide
     Folder  : game
     Authors : pgw
     SPDX-License-Identifier: cookiecutter.spdx
@@ -23,7 +23,7 @@ from pathlib import Path
 # do not rename
 async def custom_site():
     import embed
-    platform.document.body.style.background = "#7f7f7f"
+    platform.document.body.style.background = "#0c1c1e"
 
     platform.window.transfer.hidden = true
     platform.window.canvas.style.visibility = "visible"
@@ -63,19 +63,7 @@ async def custom_site():
     # before a gesture is recorded ( touch or click )
 
     # test/wait user media interaction
-    if not platform.window.MM.UME:
-
-        # now that apk is mounted we have access to font cache
-        # but we need to fill __file__ that is not yet set
-        __import__(__name__).__file__ = main
-
-        # now make a prompt
-        msg  = "Ready to start ! Please click/touch page"
-        platform.window.infobox.innerText = msg
-        print("\n"*4, f"    * Waiting for media user engagement. {msg} *" , "\n"*4)
-
-        while not platform.window.MM.UME:
-            await asyncio.sleep(.1)
+    __import__(__name__).__file__ = main  # no click-to-start wait
 
     # start async top level machinery if not started and add a console in any case if requested.
     await TopLevel_async_handler.start_toplevel(platform.shell, console=window.python.config.debug)
@@ -149,7 +137,7 @@ config = {
     user_canvas : 0,
     user_canvas_managed : 0,
     gui_divider : 2,
-    ume_block : 1,
+    ume_block : 0,
     can_close : 0,
     archive : "game",
     gui_debug : 2,
@@ -178,7 +166,7 @@ function show_infobox() {
 
 </script>
 
-    <title>game</title>
+    <title>Trail Guide</title>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -273,6 +261,117 @@ function show_infobox() {
            right: 10px;
            border: 1px solid black;
         }
+
+    /* ===== Trail Guide theme (added by make_template.py) ===== */
+    html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        overflow: hidden !important;          /* no scrollbars, no page scrolling */
+        background: #0c1c1e !important;   /* seamless bars around the game */
+        font-family: Arial, Helvetica, sans-serif;
+    }
+    #transfer { display: none !important; }   /* old grey progress bar, replaced below */
+ 
+    #loadscreen {
+        position: fixed; inset: 0; z-index: 20;
+        overflow: hidden; pointer-events: none;
+        background:
+            radial-gradient(1.5px 1.5px at 8% 6%, #fff 60%, transparent 61%),
+            radial-gradient(1px 1px at 17% 14%, #fff 60%, transparent 61%),
+            radial-gradient(2px 2px at 26% 5%, #fff 60%, transparent 61%),
+            radial-gradient(1px 1px at 34% 18%, #fff 60%, transparent 61%),
+            radial-gradient(1.5px 1.5px at 45% 8%, #fff 60%, transparent 61%),
+            radial-gradient(1px 1px at 53% 15%, #fff 60%, transparent 61%),
+            radial-gradient(2px 2px at 61% 4%, #fff 60%, transparent 61%),
+            radial-gradient(1px 1px at 70% 12%, #fff 60%, transparent 61%),
+            radial-gradient(1.5px 1.5px at 88% 7%, #fff 60%, transparent 61%),
+            radial-gradient(1px 1px at 94% 17%, #fff 60%, transparent 61%),
+            radial-gradient(1px 1px at 4% 20%, #fff 60%, transparent 61%),
+            linear-gradient(180deg, #1c1846 0%, #6a3a6e 16%, #e26464 28%,
+                            #1e4040 28.2%, #12303a 60%, #0c2026 100%);
+        transition: opacity .6s ease;
+    }
+    #loadscreen.done { opacity: 0; }
+ 
+    .ls-moon {
+        position: absolute; right: 18%; top: 7%;
+        width: clamp(40px, 6vw, 76px); aspect-ratio: 1; border-radius: 50%;
+        background: #f0f0e1;
+        box-shadow: 0 0 0 10px rgba(240,240,225,.10), 0 0 0 26px rgba(240,240,225,.07),
+                    0 0 80px 30px rgba(240,240,225,.18);
+    }
+    .ls-trees-far, .ls-trees-near {
+        position: absolute; left: 0; right: 0; background-repeat: repeat-x;
+    }
+    .ls-trees-far {
+        bottom: 56%; height: 14vh; opacity: .8;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='46' height='100' viewBox='0 0 46 100' preserveAspectRatio='none'><polygon points='23,0 46,100 0,100' fill='%232c4258'/></svg>");
+        background-size: 46px 100%;
+    }
+    .ls-trees-near {
+        bottom: 0; height: 36vh;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='100' viewBox='0 0 120 100' preserveAspectRatio='none'><polygon points='30,0 60,100 0,100' fill='%230e1c2c'/><polygon points='90,18 120,100 60,100' fill='%23101f30'/></svg>");
+        background-size: 120px 100%;
+        -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
+                mask-image: linear-gradient(180deg, #000 55%, transparent);
+        opacity: .9;
+    }
+    .ls-glow {
+        position: absolute; left: 50%; bottom: -14vh; width: 70vmin; aspect-ratio: 1;
+        transform: translateX(-50%); border-radius: 50%;
+        background: radial-gradient(circle, rgba(255,150,60,.28), transparent 65%);
+    }
+    .ff {
+        position: absolute; width: 5px; height: 5px; border-radius: 50%;
+        background: #fff6b0; box-shadow: 0 0 10px 4px rgba(255,240,130,.55);
+        animation: ff-float 7s ease-in-out infinite, ff-blink 2.4s ease-in-out infinite;
+    }
+    @keyframes ff-float {
+        0%, 100% { transform: translate(0, 0); }
+        50%      { transform: translate(26px, -22px); }
+    }
+    @keyframes ff-blink { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+ 
+    .ls-center {
+        position: absolute; left: 0; right: 0; top: 24%;
+        display: flex; flex-direction: column; align-items: center; text-align: center;
+        padding: 0 16px;
+    }
+    .ls-title {
+        font-weight: 900; letter-spacing: .02em; line-height: 1;
+        font-size: clamp(44px, 10vw, 128px); color: #ffe296;
+        text-shadow: 0.04em 0.04em 0 #28140a;
+        animation: ls-bob 3.4s ease-in-out infinite;
+    }
+    @keyframes ls-bob { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(5px); } }
+    .ls-sub {
+        margin-top: .5em; font-weight: 700; color: #f0f6f2;
+        font-size: clamp(16px, 3.2vw, 40px); text-shadow: 2px 2px 0 rgba(0,0,0,.8);
+    }
+    .ls-bar {
+        position: relative; margin-top: clamp(28px, 6vh, 64px);
+        width: min(420px, 70vw); height: 18px; border-radius: 9px; overflow: hidden;
+        background: #1e2c2e; border: 2px solid #e6f0eb; box-sizing: border-box;
+    }
+    .ls-bar i {
+        position: absolute; top: 0; bottom: 0; width: 38%; border-radius: 9px;
+        background: linear-gradient(90deg, #c89228, #ffe296);
+        animation: ls-slide 1.5s ease-in-out infinite;
+    }
+    @keyframes ls-slide { 0% { left: -40%; } 100% { left: 102%; } }
+ 
+    /* the status message pygbag updates ("Loading...", "installing ...") */
+    #infobox {
+        position: fixed !important; left: 50% !important; top: auto !important;
+        bottom: 12% !important; transform: translateX(-50%);
+        background: rgba(12,28,30,.88) !important; color: #f0f6f2 !important;
+        border: 2px solid #ffe296; border-radius: 999px;
+        padding: 10px 28px !important; white-space: nowrap;
+        font: 700 clamp(14px, 2vw, 19px) Arial, Helvetica, sans-serif !important;
+        letter-spacing: .03em;
+    }
     </style>
 
     <script>
@@ -289,6 +388,40 @@ function show_infobox() {
 </head>
 
 <body>
+
+    <div id="loadscreen">
+        <div class="ls-moon"></div>
+        <div class="ls-trees-far"></div>
+        <div class="ls-trees-near"></div>
+        <div class="ls-glow"></div>
+        <span class="ff" style="left:12%;top:58%"></span>
+        <span class="ff" style="left:24%;top:72%;animation-delay:-2s"></span>
+        <span class="ff" style="left:38%;top:64%;animation-delay:-4s"></span>
+        <span class="ff" style="left:63%;top:68%;animation-delay:-1s"></span>
+        <span class="ff" style="left:77%;top:60%;animation-delay:-3s"></span>
+        <span class="ff" style="left:88%;top:74%;animation-delay:-5s"></span>
+        <div class="ls-center">
+            <div class="ls-title">TRAIL GUIDE</div>
+            <div class="ls-sub">A Facilitation Adventure</div>
+            <div class="ls-bar"><i></i></div>
+        </div>
+    </div>
+    <script>
+        // fade the loading screen out as soon as pygbag hides its message box (= game started)
+        (function () {
+            var timer = setInterval(function () {
+                // looked up on every tick: this script runs before #infobox exists
+                var screen = document.getElementById("loadscreen");
+                var box = document.getElementById("infobox");
+                if (screen && box && box.style.display === "none") {
+                    clearInterval(timer);
+                    screen.classList.add("done");
+                    setTimeout(function () { screen.style.display = "none"; }, 700);
+                }
+            }, 150);
+        })();
+    </script>
+
 
     <div id="transfer" align=center>
 <!--        <div class="spinner" id='spinner'></div> -->
@@ -312,7 +445,7 @@ height="720px"
     oncontextmenu="event.preventDefault()" tabindex=1 hidden>
     </canvas>
 
-    <div id="infobox">Loading, please wait ...</div>
+    <div id="infobox">Packing the backpacks...</div>
 
     <div id=html></div>
 
